@@ -5,7 +5,19 @@ import json
 import os
 import sys
 from http.server import ThreadingHTTPServer
+from importlib import metadata
+from pathlib import Path
 from typing import Sequence
+
+
+def _package_version() -> str:
+    try:
+        return metadata.version("urirun-service-scanner")
+    except metadata.PackageNotFoundError:
+        version_file = Path(__file__).resolve().parents[1] / "VERSION"
+        if version_file.is_file():
+            return version_file.read_text(encoding="utf-8").strip()
+        return "0.0.0+local"
 
 from urirun.host import host_dashboard
 
@@ -158,6 +170,12 @@ def _add_common_args(parser: argparse.ArgumentParser, *, allow_no_replace: bool 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="urirun-service-scanner")
+    parser.add_argument(
+        "-V",
+        "--version",
+        action="version",
+        version=f"%(prog)s {_package_version()}",
+    )
     sub = parser.add_subparsers(dest="command")
 
     serve_parser = sub.add_parser("serve", help="serve the phone scanner")
